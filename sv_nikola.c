@@ -1,69 +1,79 @@
-﻿#define _CRT_SECURE_NO_WARNINGS
 #include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
 
-#define MAX 1000000
+#define MAXV 1000001
 
-int isPrime[MAX + 1];
-int primePrefix[MAX + 1];
-int divPrefix[MAX + 1];
+int isPrime[MAXV + 1];
+int primePrefix[MAXV + 1];
+int div79Prefix[MAXV + 1];
 
 void sieve() {
-    for (int i = 2; i <= MAX; i++) isPrime[i] = 1;
+    for (int i = 2; i <= MAXV; i++) isPrime[i] = 1;
 
-    for (int i = 2; i * i <= MAX; i++) {
+    for (int i = 2; i * i <= MAXV; i++) {
         if (isPrime[i]) {
-            for (int j = i * i; j <= MAX; j += i)
+            for (int j = i * i; j <= MAXV; j += i)
                 isPrime[j] = 0;
         }
     }
+}
 
-    // prefix primova
-    for (int i = 1; i <= MAX; i++)
+// prefix suma prostih brojeva
+void buildPrimePrefix() {
+    primePrefix[0] = 0;
+    for (int i = 1; i <= MAXV; i++)
         primePrefix[i] = primePrefix[i - 1] + isPrime[i];
+}
 
-    // prefix djeljivih s 7 ili 9
-    for (int i = 1; i <= MAX; i++)
-        divPrefix[i] = divPrefix[i - 1] + (i % 7 == 0 || i % 9 == 0);
+// prefix suma brojeva djeljivih s 7 ili 9
+void buildDiv79Prefix() {
+    div79Prefix[0] = 0;
+    for (int i = 1; i <= MAXV; i++) {
+        int add = (i % 7 == 0 || i % 9 == 0);
+        div79Prefix[i] = div79Prefix[i - 1] + add;
+    }
 }
 
 int main() {
-    sieve(); // priprema svega unaprijed samo jednom
+    sieve();
+    buildPrimePrefix();
+    buildDiv79Prefix();
 
-    int n;
-    scanf("%d", &n);
+    int N;
+    scanf("%d", &N);
 
-    int SMS[150];
+    int *results = (int*)malloc(N * sizeof(int));
 
-    for (int i = 0; i < n; i++) {
+    for (int k = 0; k < N; k++) {
         int a, b;
         scanf("%d %d", &a, &b);
 
-        if (a > b) {
-            int t = a; a = b; b = t;
-        }
+        if (a > b) { int t = a; a = b; b = t; }
 
-        int primes = primePrefix[b] - primePrefix[a - 1];
-        int divs = divPrefix[b] - divPrefix[a - 1];
+        int Pp = primePrefix[b] - primePrefix[a - 1];
+        int Pd = div79Prefix[b] - div79Prefix[a - 1];
 
-        SMS[i] = primes + divs;
+        results[k] = Pp + Pd;
     }
 
-    // sortiranje
-    for (int i = 0; i < n; i++) {
-        for (int j = i + 1; j < n; j++) {
-            if (SMS[j] < SMS[i]) {
-                int t = SMS[i];
-                SMS[i] = SMS[j];
-                SMS[j] = t;
+    // sortiranje rezultata
+    for (int i = 0; i < N - 1; i++) {
+        for (int j = i + 1; j < N; j++) {
+            if (results[i] > results[j]) {
+                int t = results[i];
+                results[i] = results[j];
+                results[j] = t;
             }
         }
     }
 
     // ispis
-    for (int i = 0; i < n; i++) {
-        if (i == 0) printf("%d", SMS[i]);
-        else        printf(", %d", SMS[i]);
+    for (int i = 0; i < N; i++) {
+        printf("%d", results[i]);
+        if (i != N - 1) printf(", ");
     }
 
+    free(results);
     return 0;
 }
